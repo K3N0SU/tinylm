@@ -1,0 +1,72 @@
+[
+  {
+    "name": "s1",
+    "d_model": 256,
+    "layers": 4,
+    "heads": 4,
+    "kv_heads": 4,
+    "params": 5310720,
+    "tokens": 59998208,
+    "val_loss": 1.9121,
+    "val_ppl": 6.77,
+    "flops": 1911802099138560,
+    "train_tok_per_s": 322533,
+    "wall_s": 204
+  },
+  {
+    "name": "s2",
+    "d_model": 384,
+    "layers": 6,
+    "heads": 6,
+    "kv_heads": 6,
+    "params": 13767552,
+    "tokens": 59998208,
+    "val_loss": 1.7437,
+    "val_ppl": 5.72,
+    "flops": 4956170691280896,
+    "train_tok_per_s": 152751,
+    "wall_s": 428
+  },
+  {
+    "name": "s3",
+    "d_model": 512,
+    "layers": 8,
+    "heads": 8,
+    "kv_heads": 8,
+    "params": 29893120,
+    "tokens": 59998208,
+    "val_loss": 1.6659,
+    "val_ppl": 5.29,
+    "flops": 10761201789173760,
+    "train_tok_per_s": 76851,
+    "wall_s": 847
+  },
+  {
+    "name": "s3-gqa2",
+    "d_model": 512,
+    "layers": 8,
+    "heads": 8,
+    "kv_heads": 2,
+    "params": 26747392,
+    "tokens": 59998208,
+    "val_loss": 1.6624,
+    "val_ppl": 5.27,
+    "flops": 9628773532041216,
+    "train_tok_per_s": 89862,
+    "wall_s": 735
+  },
+  {
+    "name": "s4",
+    "d_model": 640,
+    "layers": 10,
+    "heads": 10,
+    "kv_heads": 10,
+    "params": 54817920,
+    "tokens": 59998208,
+    "val_loss": 1.6104,
+    "val_ppl": 5.0,
+    "flops": 19733861797724160,
+    "train_tok_per_s": 61122,
+    "wall_s": 1088
+  }
+]

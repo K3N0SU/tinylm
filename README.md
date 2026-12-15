@@ -52,6 +52,63 @@ prompt. The stories are grammatical and mostly stay on topic for a paragraph or 
 small-model problems show up: characters change names, and a few samples get stuck repeating one
 sentence pattern.
 
+### Scaling sweep
+
+Five models trained on the same 60M tokens with the same schedule (`python -m tinylm.sweep`). All
+numbers are from [docs/sweep.json](docs/sweep.json).
+
+| Run | d_model | Layers | Heads (KV) | Params | Val loss | Val ppl | Train tok/s | Wall time |
+|---|---|---|---|---|---|---|---|---|
+| s1 | 256 | 4 | 4 (4) | 5.3M | 1.912 | 6.77 | 323k | 3.4 min |
+| s2 | 384 | 6 | 6 (6) | 13.8M | 1.744 | 5.72 | 153k | 7.1 min |
+| s3 | 512 | 8 | 8 (8) | 29.9M | 1.666 | 5.29 | 77k | 14.1 min |
+| s3-gqa2 | 512 | 8 | 8 (2) | 26.7M | 1.662 | 5.27 | 90k | 12.3 min |
+| s4 | 640 | 10 | 10 (10) | 54.8M | 1.610 | 5.00 | 61k | 18.1 min |
+
+![Validation loss against parameters](docs/scaling.png)
+
+At a fixed 60M tokens, validation loss follows roughly L ∝ N^-0.073 over this range. The returns
+shrink with size because the bigger models are further from having seen enough data: the same 54.8M
+model reaches 1.36 when it gets 295M tokens instead of 60M. Cutting the KV heads from 8 to 2 in s3
+lost nothing in loss (1.662 against 1.666), saved 11% of the parameters and trained 17% faster.
+
+### Inference measurements
+
+From `python -m tinylm.bench --draft out/sweep/s1/best.pt` on the RTX 4070, written to
+[docs/bench.json](docs/bench.json).
+
+**Attention forward pass** (batch 8, 10 heads, head dim 64, bf16, causal):
+
+| Sequence length | Triton kernel | PyTorch SDPA | Plain matmul + softmax | Max abs diff vs SDPA |
+|---|---|---|---|---|
+| 256 | 0.058 ms | 0.056 ms | 0.408 ms | 0.002 |
+| 512 | 0.111 ms | 0.113 ms | 2.12 ms | 0.002 |
+| 1024 | 0.300 ms | 0.330 ms | 8.06 ms | 0.004 |
+| 2048 | 1.00 ms | 1.10 ms | 31.4 ms | 0.004 |
+| 4096 | 3.34 ms | 3.95 ms | out of memory | 0.002 |
+
+The Triton kernel ties SDPA at short lengths and is 9 to 15% faster from 1,024 tokens up. At 4,096 tokens the plain version runs out of memory because it builds the full score matrix.
+
+**Generation**: about 120 to 145 tokens/s on one sequence for every attention path. At this model
+size one token is bound by kernel launch overhead, not attention, so the faster kernel does not
+show up here.
+
+**Int8 weights**: the weights shrink from 104.6 MB to 57.5 MB, and validation loss is unchanged to four decimals (1.3615). Generation is slower (98 against 147 tokens/s) because the int8 path dequantizes in plain PyTorch instead of a fused kernel. Greedy output agrees with the bf16 model on 56.5% of the first 200 tokens. Once one near-tied token flips, the rest of the text diverges.
+
+**Speculative decoding** with the 5.3M s1 model drafting for the 54.8M model:
+
+| Temperature | Draft length k | Acceptance rate | Speedup |
+|---|---|---|---|
+| 0 | 2 | 66% | 1.04x |
+| 0 | 4 | 52% | 0.98x |
+| 0 | 8 | 34% | 0.79x |
+| 0.8 | 2 | 64% | 0.93x |
+| 0.8 | 8 | 32% | 0.70x |
+
+Speculative decoding gives almost no speedup here. The target model is so small that a forward
+pass costs about the same as the draft's, so there is little to save. The method pays off when the target is
+much slower than the draft. In bf16, the greedy speculative output is not token-for-token equal to plain greedy decoding. Verifying several tokens in one pass gives slightly different rounding than one token at a time, and that flips near-tied tokens. The tests check exact equality in fp32, where it holds.
+
 ### Data
 
 TinyStories (Eldan and Li, 2023), from the Hugging Face parquet files.

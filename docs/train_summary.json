@@ -1,0 +1,24 @@
+{
+  "params": 54817920,
+  "model": {
+    "vocab_size": 8192,
+    "d_model": 640,
+    "n_layers": 10,
+    "n_heads": 10,
+    "n_kv_heads": null,
+    "d_ff": 1728,
+    "max_seq_len": 512,
+    "rope_base": 10000.0,
+    "norm_eps": 1e-05
+  },
+  "steps": 9000,
+  "tokens_seen": 294912000,
+  "final_train_loss_avg_last_500_steps": 1.2973,
+  "final_val_loss": 1.3615,
+  "final_val_perplexity": 3.902,
+  "best_val_loss": 1.3615,
+  "best_val_step": 9000,
+  "mean_train_tokens_per_s": 48182,
+  "wall_time_s": 6455,
+  "wall_time_h": 1.79
+}

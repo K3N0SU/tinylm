@@ -1,0 +1,7 @@
+data/
+out/
+*.log
+*.pt
+__pycache__/
+.pytest_cache/
+*.pyc
